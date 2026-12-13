@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "start": "node server/index.mjs",
+    "public": "node scripts/public.mjs",
     "proxy": "node server/index.mjs --port 8787 --no-static",
     "worker:build": "node scripts/build-worker.mjs",
     "worker:deploy": "npm run worker:build && wrangler deploy",

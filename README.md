@@ -24,7 +24,8 @@ TeleAbierta es una aplicación web instalable que reproduce **canales de televis
 - 📺 **Catálogo en vivo** de Bolivia, Argentina, Chile, Colombia, México, Perú, Ecuador, Paraguay, Uruguay, Venezuela, España y Brasil.
 - 📱 **PWA instalable**: se agrega a la pantalla de inicio del celular y funciona como app.
 - 🔎 Búsqueda sin acentos, filtros por país y categoría, favoritos y enlaces compartibles.
-- 🎚️ Reproductor con HLS nativo en iOS y hls.js en el resto, reintento automático y opción de **abrir en VLC**.
+- 🎚️ Reproductor con HLS nativo en iOS y hls.js en el resto, reintento automático, **cambio de señal si la principal falla** y opción de **abrir en VLC**.
+- 🇧🇴 **Bolivia primero**: Unitel, Bolivisión, Bolivia TV, ATB, Red Uno, Cadena A y Abya Yala aparecen al inicio, con señales alternativas ya cargadas.
 - 🛡️ **Proxy propio** incluido (Node y Cloudflare Worker) para los canales `http://` o sin CORS, con protección SSRF.
 - ⚡ **Carga rápida**: el shell pesa ~11 kB gzip; hls.js se carga solo al abrir un canal.
 - ♿ Interfaz accesible, responsive y con modo de movimiento reducido.
@@ -53,6 +54,21 @@ En este modo la app y el proxy viven en el mismo origen, así que TeleAbierta **
 
 > Para desarrollo con recarga en caliente: `npm run proxy` en una terminal y `npm run dev` en otra (Vite reenvía `/proxy` al puerto 8787).
 
+## Ver en el celular sin cuenta (túnel temporal)
+
+Si no quieres desplegar nada, este comando compila, levanta la app con su proxy y abre un túnel HTTPS de Cloudflare:
+
+```bash
+npm run public
+```
+
+Al cabo de unos segundos imprime una URL como `https://algo-algo-algo.trycloudflare.com`. Ábrela en el celular (o compártela) y **no tienes que configurar Ajustes**: la app y el proxy comparten origen, así que los canales `http://` de Bolivia se ven sin contenido mixto.
+
+- El enlace vive solo mientras la terminal siga abierta.
+- Si aparece `429 Tunnelstore request failed`, Cloudflare limitó los túneles temporales de esa red; espera unos minutos o usa el Worker.
+- El binario se guarda en `.cache/` (ignorado por git).
+
+
 ## Publicar en GitHub Pages
 
 El repositorio ya incluye el workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Solo hay que habilitar Pages una vez:
@@ -69,6 +85,12 @@ GitHub Pages sirve por HTTPS, y ahí aparece el detalle importante: el navegador
 
 El Worker actúa como intermediario HTTPS: descarga el playlist, reescribe sus URLs y sirve también los segmentos.
 
+<p>
+  <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/Crackgol/teleabierta"><img alt="Deploy to Cloudflare" src="https://deploy.workers.cloudflare.com/button" /></a>
+</p>
+
+El botón crea el Worker en tu cuenta con un clic (pide iniciar sesión en Cloudflare). También puedes hacerlo por consola:
+
 ```bash
 npm run worker:build          # genera worker/index.js autocontenido
 npx wrangler login
@@ -76,6 +98,7 @@ npx wrangler deploy
 ```
 
 Wrangler imprime una URL como `https://teleabierta-proxy.tu-usuario.workers.dev`.
+
 
 **Sin instalar nada:** en el panel de Cloudflare crea un Worker, pega el contenido de [`worker/index.js`](worker/index.js) y pulsa *Deploy*. Luego abre **Ajustes** en la app y pega la URL del Worker.
 
@@ -116,12 +139,31 @@ Navegador ──► /proxy?url=https://emisora/playlist.m3u8
 
 El código compartido del reescritor está en [`shared/playlist.mjs`](shared/playlist.mjs) y se usa tanto en Node como en el Worker. `worker/index.js` es un archivo generado: no lo edites a mano, ejecuta `npm run worker:build`.
 
+Algunos emisores exigen que la petición venga de su propio sitio. El proxy ya firma automáticamente las peticiones a `stream.atb.com.bo` con `Origin`/`Referer` de `https://www.atb.com.bo/`, así que ATB funciona aunque el navegador no envíe esas cabeceras.
+
 ## Canales
 
 - El catálogo se descarga en vivo desde `https://iptv-org.github.io/iptv/countries/<país>.m3u`.
 - Se guarda en **Cache API durante 3 horas** y se usa la copia guardada si la red falla.
 - Si es la primera visita y no hay red, se muestra un catálogo mínimo incluido en [`public/data/fallback.json`](public/data/fallback.json).
 - Los canales se deduplican por `tvg-id` y por URL, y se limpian nombres tipo `(720p)` o `[Not 24/7]`.
+
+### Señales de Bolivia
+
+Los 7 canales bolivianos principales están curados en `public/data/fallback.json` y se muestran primero. Cada uno puede tener una lista `altUrls`: si la señal principal tarda, falla o no entrega video, el reproductor prueba la siguiente (directo y, si hay proxy, también a través de él).
+
+| Canal | Señal principal | Alternativas |
+| --- | --- | --- |
+| Unitel | `http://190.181.61.93:8000/play/1909/index.m3u8` | `1910`, `1913` |
+| Bolivisión | `http://190.181.61.93:8000/play/a00j/index.m3u8` | — |
+| Bolivia TV | `http://190.181.61.93:8000/play/a001/index.m3u8` | — |
+| ATB | `https://stream.atb.com.bo/live/daniel/index.m3u8` | espejo HTTP |
+| Red Uno | `https://tv.centaurychile.com/...` | `a002`, `a003`, `a2h3` |
+| Cadena A | `https://5fe2654d6127d.streamlock.net/cadenaa/videocadenaa/playlist.m3u8` | espejo HTTP |
+| Abya Yala | `http://190.181.61.93:8000/play/a00m/index.m3u8` | — |
+
+Como los espejos bolivianos emiten en **H.265/HEVC**, algunos navegadores de escritorio (Chrome/Firefox en Linux o Windows sin soporte HEVC) reproducen solo el audio. La app lo detecta y avisa; en celulares y en Safari suele verse normalmente.
+
 
 Para refrescar un país, toca de nuevo su chip cuando el estado muestre un error. Los enlaces compartidos (`#ver=…`) incluyen el canal completo, así que también puedes abrir cualquier otro stream HLS compatible.
 
@@ -143,6 +185,7 @@ Para refrescar un país, toca de nuevo su chip cuando el estado muestre un error
 │   ├── lib/
 │   │   ├── channels.ts         Catálogo, caché y fallback
 │   │   ├── countries.ts        Países y detección por idioma
+│   │   ├── featured.ts         Bolivia primero y señales alternativas
 │   │   ├── m3u.ts              Parser M3U tolerante
 │   │   ├── player.ts           Reproductor HLS con reintentos
 │   │   ├── proxy.ts            URLs y prueba de proxy
@@ -165,6 +208,7 @@ Para refrescar un país, toca de nuevo su chip cuando el estado muestre un error
 | `npm run dev` | Vite en modo desarrollo |
 | `npm run build` | Compila a `dist/` |
 | `npm start` | Sirve `dist/` + proxy en el puerto 8080 |
+| `npm run public` | Servidor + túnel HTTPS temporal (para el celular) |
 | `npm run proxy` | Solo proxy, en el puerto 8787 |
 | `npm test` | Pruebas (parser, reescritor, proxy, enlaces) |
 | `npm run typecheck` | TypeScript estricto |
@@ -181,6 +225,8 @@ Para refrescar un país, toca de nuevo su chip cuando el estado muestre un error
 | Funciona en la laptop pero no en el celular | No están en la misma Wi-Fi | Usa la IP LAN que imprime `npm start` |
 | El video se abre sin sonido | Autoplay silenciado por el navegador | Pulsa **Activar sonido** |
 | «Proxy: No respondió» | URL incorrecta o Worker caído | Abre `https://tu-worker/health` en el navegador |
+| «Se escucha pero no se ve» | El canal emite en H.265/HEVC y ese navegador no lo decodifica | Míralo en el celular o en Safari; la app prueba otra señal si no hay video |
+| `npm run public` falla con 429 | Cloudflare limitó los túneles temporales | Espera unos minutos o despliega el Worker |
 | Un canal se ve solo en su país | Bloqueo geográfico del emisor | No hay solución desde la app |
 
 ## Aviso legal

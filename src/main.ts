@@ -3,6 +3,7 @@ import "./style.css";
 import type { Channel } from "./types";
 import { getCountryChannels, getFallbackChannels, refreshCountry } from "./lib/channels";
 import { COUNTRIES, LATAM, countryName, detectCountry, getCountry } from "./lib/countries";
+import { applyFeaturedBo, featuredRank } from "./lib/featured";
 import { Player, type PlayerDetail, type PlayerStatus } from "./lib/player";
 import { normalizeProxy, probeProxy } from "./lib/proxy";
 import { decodeChannel, encodeChannel, shareUrl } from "./lib/share";
@@ -106,6 +107,7 @@ const pCopy = $<HTMLButtonElement>("#pCopy");
 const pVlc = $<HTMLButtonElement>("#pVlc");
 const pUnmute = $<HTMLButtonElement>("#pUnmute");
 const pProxy = $<HTMLButtonElement>("#pProxy");
+const pWarning = $("#pWarning");
 const pRetry = $<HTMLButtonElement>("#pRetry");
 const pOpenSettings = $<HTMLButtonElement>("#pOpenSettings");
 const pClose = $<HTMLButtonElement>("#pClose");
@@ -201,7 +203,11 @@ function filteredChannels(): Channel[] {
     );
   }
 
-  return list.sort((a, b) => collator.compare(a.name, b.name));
+  const rank = (channel: Channel): number => {
+    const value = featuredRank(channel.name);
+    return value === -1 ? 999 : value;
+  };
+  return list.sort((a, b) => rank(a) - rank(b) || collator.compare(a.name, b.name));
 }
 
 function findChannel(id: string): Channel | null {
@@ -512,7 +518,8 @@ async function selectCountry(code: string, options: { force?: boolean } = {}): P
         return;
       }
       try {
-        const list = await getCountryChannels(target, { force: options.force });
+        let list = await getCountryChannels(target, { force: options.force });
+        if (target === "bo") list = await applyFeaturedBo(list);
         if (generation !== loadGeneration) return;
         state.channels.set(target, list);
         state.status.set(target, "ok");
@@ -660,6 +667,8 @@ function openChannel(channel: Channel, options: { updateHash?: boolean } = {}): 
   renderRelated(channel);
 
   notice.hidden = true;
+  pWarning.hidden = true;
+  pWarning.textContent = "";
   overlay.classList.remove("is-hidden");
   if (spinner) spinner.hidden = false;
   playerMsg.textContent = "Conectando…";
@@ -679,9 +688,15 @@ function openChannel(channel: Channel, options: { updateHash?: boolean } = {}): 
   pUnmute.hidden = !video.muted;
 }
 
+player.onWarning = (message: string) => {
+  pWarning.textContent = message;
+  pWarning.hidden = false;
+};
+
 player.onStatus = (status: PlayerStatus, detail?: PlayerDetail) => {
   if (status === "loading") {
     notice.hidden = true;
+    pWarning.hidden = true;
     overlay.classList.remove("is-hidden");
     if (spinner) spinner.hidden = false;
     playerMsg.textContent = detail?.message ?? "Conectando…";
@@ -854,6 +869,8 @@ pVlc.addEventListener("click", () => {
 
 pRetry.addEventListener("click", () => {
   notice.hidden = true;
+  pWarning.hidden = true;
+  pWarning.textContent = "";
   overlay.classList.remove("is-hidden");
   if (spinner) spinner.hidden = false;
   playerMsg.textContent = "Reintentando…";
@@ -994,7 +1011,8 @@ async function detectProxy(): Promise<void> {
     return;
   }
 
-  const sameOrigin = new URL("./proxy", document.baseURI).href;
+  // La raíz del origen sirve tanto la app como /proxy y /health.
+  const sameOrigin = new URL("/", document.baseURI).href;
   if (await probeProxy(sameOrigin, 1600)) state.proxyBase = sameOrigin;
 }
 

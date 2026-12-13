@@ -10,6 +10,7 @@ export function encodeChannel(channel: Channel): string {
     g: channel.group,
     c: channel.country,
     q: channel.quality ?? "",
+    a: channel.altUrls ?? [],
   });
 
   const bytes = new TextEncoder().encode(payload);
@@ -33,6 +34,9 @@ export function decodeChannel(value: string): Channel | null {
     const name = typeof data.n === "string" && data.n.trim() ? data.n.trim() : "Canal compartido";
     const logo = typeof data.l === "string" ? data.l : "";
     const country = typeof data.c === "string" ? data.c : "";
+    const altUrls = Array.isArray(data.a)
+      ? data.a.filter((item): item is string => typeof item === "string" && /^https?:\/\//i.test(item))
+      : [];
 
     return {
       id: `compartido-${slug(name)}-${shortHash(url)}`,
@@ -42,6 +46,7 @@ export function decodeChannel(value: string): Channel | null {
       group: groupKey(typeof data.g === "string" ? data.g : undefined),
       country,
       quality: typeof data.q === "string" ? data.q : undefined,
+      altUrls: altUrls.length > 0 ? altUrls : undefined,
       origin: "compartido",
     };
   } catch {

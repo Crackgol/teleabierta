@@ -28,13 +28,22 @@ export function normalizeProxy(value: string): string {
   }
 }
 
+/** Quita el sufijo /proxy para llegar a la raíz del servicio. */
+function proxyRoot(proxyBase: string): string {
+  const base = proxyBase.replace(/\/+$/, "");
+  return base.replace(/\/proxy$/i, "");
+}
+
 /** Construye la URL proxificada de un stream. */
 export function proxify(target: string, proxyBase: string): string {
   if (!proxyBase) return target;
   if (proxyBase.includes("{url}")) {
     return proxyBase.replace("{url}", encodeURIComponent(target));
   }
-  return `${proxyBase.replace(/\/+$/, "")}/proxy?url=${encodeURIComponent(target)}`;
+  const base = proxyBase.replace(/\/+$/, "");
+  // El usuario puede pegar tanto la raíz como la ruta terminada en /proxy.
+  if (/\/proxy$/i.test(base)) return `${base}?url=${encodeURIComponent(target)}`;
+  return `${base}/proxy?url=${encodeURIComponent(target)}`;
 }
 
 /** Comprueba que el proxy responde. */
@@ -45,7 +54,7 @@ export async function probeProxy(proxyBase: string, timeoutMs = 7000): Promise<b
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const health = base.includes("{url}") ? base.replace("{url}", "") : `${base}/health`;
+    const health = base.includes("{url}") ? base.replace("{url}", "") : `${proxyRoot(base)}/health`;
     const response = await fetch(health, { signal: controller.signal, cache: "no-store" });
     return response.ok;
   } catch {

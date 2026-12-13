@@ -19,6 +19,15 @@ import {
 const USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 TeleAbierta/1.0";
 
+/** Emisores que exigen que la petición venga de su propio sitio. */
+const ORIGIN_BY_HOST = {
+  "stream.atb.com.bo": "https://www.atb.com.bo/",
+};
+
+function originForHost(hostname) {
+  return ORIGIN_BY_HOST[String(hostname).toLowerCase()] ?? "";
+}
+
 function json(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
     status,
@@ -102,6 +111,14 @@ export default {
       }
     }
 
+    if (!headers.has("origin")) {
+      const origin = originForHost(target.hostname);
+      if (origin) {
+        headers.set("origin", origin.replace(/\/$/, ""));
+        headers.set("referer", origin);
+      }
+    }
+
     let upstream;
     try {
       upstream = await fetch(target.href, {
@@ -125,25 +142,18 @@ export default {
         return json({ error: "No se pudo leer el playlist" }, 502);
       }
 
-      if (looksLikePlaylist(text)) {
-        const body = rewritePlaylist(text, upstream.url || target.href, (abs) => {
-          return `/proxy?url=${encodeURIComponent(abs)}`;
-        });
-        return new Response(body, {
-          status: upstream.status === 200 ? 200 : upstream.status,
-          headers: {
-            ...CORS_HEADERS,
-            "content-type": "application/vnd.apple.mpegurl",
-            "cache-control": "no-store",
-          },
-        });
+      if (!looksLikePlaylist(text)) {
+        return json({ error: "El emisor no devolvió un playlist válido" }, 502);
       }
 
-      return new Response(text, {
-        status: upstream.status,
+      const body = rewritePlaylist(text, upstream.url || target.href, (abs) => {
+        return `/proxy?url=${encodeURIComponent(abs)}`;
+      });
+      return new Response(body, {
+        status: upstream.status === 200 ? 200 : upstream.status,
         headers: {
           ...CORS_HEADERS,
-          "content-type": contentType || "text/plain; charset=utf-8",
+          "content-type": "application/vnd.apple.mpegurl",
           "cache-control": "no-store",
         },
       });

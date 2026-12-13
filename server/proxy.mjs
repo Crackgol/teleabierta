@@ -61,6 +61,15 @@ async function assertPublicHost(url, allowPrivate) {
   }
 }
 
+/** Emisores que exigen que la petición venga de su propio sitio. */
+const ORIGIN_BY_HOST = {
+  "stream.atb.com.bo": "https://www.atb.com.bo/",
+};
+
+export function originForHost(hostname) {
+  return ORIGIN_BY_HOST[String(hostname).toLowerCase()] ?? "";
+}
+
 export class ProxyError extends Error {
   constructor(status, message) {
     super(message);
@@ -129,6 +138,14 @@ export async function handleProxy(req, res, options = {}) {
     }
   }
 
+  if (!headers.origin) {
+    const origin = originForHost(target.hostname);
+    if (origin) {
+      headers.origin = origin.replace(/\/$/, "");
+      headers.referer = origin;
+    }
+  }
+
   let upstream;
   const controller = new AbortController();
   const headerTimeout = setTimeout(() => controller.abort(), 20_000);
@@ -160,23 +177,21 @@ export async function handleProxy(req, res, options = {}) {
       return json(res, 502, { error: "No se pudo leer el playlist" });
     }
 
-    if (looksLikePlaylist(text)) {
-      const base = upstream.url || target.href;
-      const body = rewritePlaylist(text, base, (abs) => `/proxy?url=${encodeURIComponent(abs)}`);
-      res.writeHead(upstream.status === 200 ? 200 : upstream.status, {
-        ...CORS_HEADERS,
-        "content-type": "application/vnd.apple.mpegurl",
-        "cache-control": "no-store",
-      });
-      return res.end(body);
+    if (!looksLikePlaylist(text)) {
+      // Algunos portales responden 200 con una página HTML cuando bloquean o
+      // limitan la petición. Devolvemos error para que el reproductor pruebe
+      // otra señal en vez de quedarse esperando un manifiesto inválido.
+      return json(res, 502, { error: "El emisor no devolvió un playlist válido" });
     }
 
-    res.writeHead(upstream.status, {
+    const base = upstream.url || target.href;
+    const body = rewritePlaylist(text, base, (abs) => `/proxy?url=${encodeURIComponent(abs)}`);
+    res.writeHead(upstream.status === 200 ? 200 : upstream.status, {
       ...CORS_HEADERS,
-      "content-type": contentType || "text/plain; charset=utf-8",
+      "content-type": "application/vnd.apple.mpegurl",
       "cache-control": "no-store",
     });
-    return res.end(text);
+    return res.end(body);
   }
 
   const responseHeaders = { ...CORS_HEADERS };

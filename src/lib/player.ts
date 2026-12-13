@@ -30,17 +30,23 @@ export class Player {
   private hlsModule: HlsModule | null = null;
   private channel: Channel | null = null;
   private options: PlayerOptions = { proxyBase: "", forceProxy: false };
-  private triedProxy = false;
+  private candidates: string[] = [];
+  private candidateIndex = 0;
+  private triedProxyForCandidate = false;
   private generation = 0;
   private proxied = false;
+  private playTimer: ReturnType<typeof setTimeout> | null = null;
 
   onStatus: (status: PlayerStatus, detail?: PlayerDetail) => void = () => undefined;
+  onWarning: (message: string) => void = () => undefined;
 
   constructor(video: HTMLVideoElement) {
     this.video = video;
 
     video.addEventListener("playing", () => {
-      if (this.channel) this.onStatus("playing");
+      if (!this.channel) return;
+      this.onStatus("playing");
+      this.watchVideo();
     });
 
     video.addEventListener("error", () => {
@@ -64,9 +70,12 @@ export class Player {
     this.channel = channel;
     this.options = { ...options, proxyBase: normalizeProxy(options.proxyBase) };
     this.forceProxy(options.forceProxy);
-    this.triedProxy = false;
+    this.candidates = [...new Set([channel.url, ...(channel.altUrls ?? [])])].filter(Boolean);
+    this.candidateIndex = 0;
+    this.triedProxyForCandidate = false;
+    this.clearPlayTimer();
 
-    const insecure = isMixedContent(channel.url);
+    const insecure = isMixedContent(this.currentUrl());
     const mustProxy = options.forceProxy || insecure;
 
     if (mustProxy && !this.options.proxyBase) {
@@ -79,25 +88,27 @@ export class Player {
       return;
     }
 
-    void this.start(channel.url, mustProxy, generation);
+    void this.start(this.currentUrl(), mustProxy, generation);
   }
 
   retry(): void {
     if (!this.channel) return;
     const generation = this.generation += 1;
-    this.triedProxy = false;
-    const insecure = isMixedContent(this.channel.url);
+    this.candidateIndex = 0;
+    this.triedProxyForCandidate = false;
+    const insecure = isMixedContent(this.currentUrl());
     const mustProxy = this.options.forceProxy || insecure;
     if (mustProxy && !this.options.proxyBase) {
       this.open(this.channel, this.options);
       return;
     }
-    void this.start(this.channel.url, mustProxy, generation);
+    void this.start(this.currentUrl(), mustProxy, generation);
   }
 
   close(): void {
     this.generation += 1;
     this.channel = null;
+    this.clearPlayTimer();
     this.proxied = false;
     this.destroyHls();
     this.video.pause();
@@ -109,8 +120,8 @@ export class Player {
   useProxy(): boolean {
     if (!this.channel || !this.options.proxyBase) return false;
     this.options = { ...this.options, forceProxy: true };
-    this.triedProxy = false;
-    void this.start(this.channel.url, true, (this.generation += 1));
+    this.triedProxyForCandidate = false;
+    void this.start(this.currentUrl(), true, (this.generation += 1));
     return true;
   }
 
@@ -118,14 +129,79 @@ export class Player {
     this.options = { ...this.options, forceProxy: value };
   }
 
-  private async start(url: string, viaProxy: boolean, generation: number): Promise<void> {
+  private currentUrl(): string {
+    return this.candidates[this.candidateIndex] ?? this.channel?.url ?? "";
+  }
+
+  private mustProxyFor(url: string): boolean {
+    return this.options.forceProxy || isMixedContent(url);
+  }
+
+  /** Pasa a la siguiente señal alternativa que se pueda reproducir. */
+  private nextCandidate(note: string): boolean {
+    while (this.candidateIndex + 1 < this.candidates.length) {
+      this.candidateIndex += 1;
+      const url = this.currentUrl();
+      const mustProxy = this.mustProxyFor(url);
+      if (mustProxy && !this.options.proxyBase) continue;
+      this.triedProxyForCandidate = false;
+      void this.start(url, mustProxy, (this.generation += 1), note);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Si el canal «suena» pero no entrega imagen, puede ser H.265/HEVC (muy
+   * común en Bolivia) y el navegador no decodificarlo. En ese caso avisamos,
+   * o pasamos a otra señal si ni siquiera hay audio.
+   */
+  private watchVideo(): void {
+    this.clearPlayTimer();
+    this.playTimer = setTimeout(() => {
+      this.playTimer = null;
+      if (!this.channel || this.video.videoWidth > 0) return;
+
+      if (!this.video.paused && this.video.currentTime > 0) {
+        this.onWarning(
+          "Este canal se escucha pero no se ve: usa H.265/HEVC, que este navegador no decodifica. En el celular suele funcionar.",
+        );
+        return;
+      }
+
+      if (!this.proxied && this.options.proxyBase && !this.triedProxyForCandidate) {
+        this.triedProxyForCandidate = true;
+        void this.start(this.currentUrl(), true, (this.generation += 1));
+        return;
+      }
+
+      if (this.nextCandidate("La señal no entrega video. Probando otra…")) return;
+
+      this.fail(
+        "Este canal no entrega video en este navegador. Puede usar H.265/HEVC; en el celular suele funcionar.",
+        "format",
+      );
+    }, 7000);
+  }
+
+  private clearPlayTimer(): void {
+    if (this.playTimer !== null) {
+      clearTimeout(this.playTimer);
+      this.playTimer = null;
+    }
+  }
+
+  private async start(url: string, viaProxy: boolean, generation: number, note?: string): Promise<void> {
+    this.clearPlayTimer();
     this.destroyHls();
     this.proxied = viaProxy;
 
     const source = viaProxy ? proxify(url, this.options.proxyBase) : url;
     const progressive = /\.(mp4|m4v|webm|ogg|ogv|mov|mkv)(?:$|[?#])/i.test(source);
 
-    this.onStatus("loading", { message: viaProxy ? "Conectando a través del proxy…" : "Conectando…" });
+    this.onStatus("loading", {
+      message: note ?? (viaProxy ? "Conectando a través del proxy…" : "Conectando…"),
+    });
 
     if (!progressive) {
       let module: HlsModule;
@@ -176,26 +252,31 @@ export class Player {
 
     this.destroyHls();
 
-    if (!viaProxy && this.options.proxyBase && !this.triedProxy) {
-      this.triedProxy = true;
-      void this.start(this.channel?.url ?? "", true, (this.generation += 1));
-      return;
-    }
-
     const types = this.hlsModule?.ErrorTypes;
     const isNetwork = types ? data.type === types.NETWORK_ERROR : data.type === "networkError";
     const isMedia = types ? data.type === types.MEDIA_ERROR : data.type === "mediaError";
 
+    // Un error de decodificación no se arregla con el proxy: pasamos a otra
+    // señal o avisamos del códec (H.265/HEVC) sin hacer esperar al usuario.
+    if (!viaProxy && !isMedia && this.options.proxyBase && !this.triedProxyForCandidate) {
+      this.triedProxyForCandidate = true;
+      void this.start(this.currentUrl(), true, (this.generation += 1));
+      return;
+    }
+
+    if (this.nextCandidate("La señal principal no responde. Probando otra…")) return;
+
     const message = isNetwork
       ? "No se pudo conectar con el canal. Puede estar caído o bloquear el acceso desde tu red."
       : isMedia
-        ? "El canal usa un formato que este navegador no puede reproducir."
+        ? "Este navegador no puede decodificar el video de este canal (suele ser H.265/HEVC). En el celular o en Safari suele verse."
         : "El canal dejó de responder.";
 
     this.fail(message, isMedia ? "format" : "network");
   }
 
   private fail(message: string, hint: PlayerDetail["hint"]): void {
+    this.clearPlayTimer();
     this.destroyHls();
     this.onStatus("error", { message, hint });
   }

@@ -3,6 +3,10 @@ export interface Channel {
   id: string;
   name: string;
   url: string;
+  /** Señales alternativas para reintentar si la principal falla */
+  altUrls?: string[];
+  /** Canal destacado (se muestra primero) */
+  featured?: boolean;
   logo?: string;
   /** Categoría normalizada: news, sports, general… */
   group: string;

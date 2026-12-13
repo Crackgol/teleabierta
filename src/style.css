@@ -1413,3 +1413,14 @@ main {
     scroll-behavior: auto !important;
   }
 }
+
+.player-warning {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 176, 46, 0.32);
+  background: rgba(255, 176, 46, 0.08);
+  border-radius: 11px;
+  color: #f3d8a5;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
