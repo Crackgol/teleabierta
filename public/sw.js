@@ -3,7 +3,7 @@
  * No toca /proxy ni los streams: solo el origen de la app.
  */
 
-const VERSION = "teleabierta-v1";
+const VERSION = "teleabierta-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -35,6 +35,22 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).catch(async () => (await caches.match(request)) || caches.match("./index.html")));
+    return;
+  }
+
+  // Los catálogos cambian seguido: red primero, caché como respaldo.
+  if (url.pathname.includes("/data/")) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok && response.type === "basic") {
+            const copy = response.clone();
+            caches.open(VERSION).then((cache) => cache.put(request, copy)).catch(() => undefined);
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match(request)) || Response.error()),
+    );
     return;
   }
 

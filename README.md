@@ -154,13 +154,15 @@ Los 7 canales bolivianos principales están curados en `public/data/fallback.jso
 
 | Canal | Señal principal | Alternativas |
 | --- | --- | --- |
-| Unitel | `http://190.181.61.93:8000/play/1909/index.m3u8` | `1910`, `1913` |
-| Bolivisión | `http://190.181.61.93:8000/play/a00j/index.m3u8` | — |
-| Bolivia TV | `http://190.181.61.93:8000/play/a001/index.m3u8` | — |
+| Unitel | `https://mdstrm.com/live-stream-playlist/…` (oficial, H.264) | panel `1909`, `1910`, `1913` |
+| Bolivisión | `http://static-190-181-61-93.acelerate.net:8000/play/a00j/index.m3u8` | — |
+| Bolivia TV | `http://static-190-181-61-93.acelerate.net:8000/play/a001/index.m3u8` | — |
 | ATB | `https://stream.atb.com.bo/live/daniel/index.m3u8` | espejo HTTP |
 | Red Uno | `https://tv.centaurychile.com/...` | `a002`, `a003`, `a2h3` |
-| Cadena A | `https://5fe2654d6127d.streamlock.net/cadenaa/videocadenaa/playlist.m3u8` | espejo HTTP |
-| Abya Yala | `http://190.181.61.93:8000/play/a00m/index.m3u8` | — |
+| Cadena A | `https://5fe2654d6127d.streamlock.net/cadenaa/videocadenaa/playlist.m3u8` | `a00k` |
+| Abya Yala | `http://static-190-181-61-93.acelerate.net:8000/play/a00m/index.m3u8` | — |
+
+El panel boliviano (`190.181.61.93`) rechaza las peticiones que llegan por la IP directa, pero acepta el nombre `static-190-181-61-93.acelerate.net`, que es el que usa la app. Por eso el proxy del Worker sí puede con esos canales. Si el emisor cambia la IP, hay que actualizar el nombre.
 
 Como los espejos bolivianos emiten en **H.265/HEVC**, algunos navegadores de escritorio (Chrome/Firefox en Linux o Windows sin soporte HEVC) reproducen solo el audio. La app lo detecta y avisa; en celulares y en Safari suele verse normalmente.
 

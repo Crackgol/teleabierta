@@ -2,23 +2,24 @@
   {
     "id": "unitel-bo-lapaz",
     "name": "Unitel",
-    "url": "http://190.181.61.93:8000/play/1909/index.m3u8",
+    "url": "https://mdstrm.com/live-stream-playlist/692b7e7ac84183fcf9e3462d.m3u8",
     "logo": "https://integraciones.unitel.bo/v25/resources/unitel/images/png/logo-unitel-2026.png",
     "group": "general",
     "groupRaw": "General",
     "country": "bo",
-    "quality": "1080p",
+    "quality": "720p",
     "tvgId": "Unitel.bo@LaPaz",
     "origin": "local",
     "altUrls": [
-      "http://190.181.61.93:8000/play/1910/index.m3u8",
-      "http://190.181.61.93:8000/play/1913/index.m3u8"
+      "http://static-190-181-61-93.acelerate.net:8000/play/1909/index.m3u8",
+      "http://static-190-181-61-93.acelerate.net:8000/play/1910/index.m3u8",
+      "http://static-190-181-61-93.acelerate.net:8000/play/1913/index.m3u8"
     ]
   },
   {
     "id": "bolivision-bo-lapaz",
     "name": "Bolivisión",
-    "url": "http://190.181.61.93:8000/play/a00j/index.m3u8",
+    "url": "http://static-190-181-61-93.acelerate.net:8000/play/a00j/index.m3u8",
     "logo": "https://upload.wikimedia.org/wikipedia/commons/7/75/Bolivisi%C3%B3n2025.png",
     "group": "general",
     "groupRaw": "General",
@@ -30,7 +31,7 @@
   {
     "id": "boliviatv-bo-sd",
     "name": "Bolivia TV",
-    "url": "http://190.181.61.93:8000/play/a001/index.m3u8",
+    "url": "http://static-190-181-61-93.acelerate.net:8000/play/a001/index.m3u8",
     "logo": "https://upload.wikimedia.org/wikipedia/commons/8/8a/BTV_logo_2026.png",
     "group": "general",
     "groupRaw": "General",
@@ -51,7 +52,8 @@
     "tvgId": "ATB.bo@LaPaz",
     "origin": "local",
     "altUrls": [
-      "http://186.33.57.100:8000/play/a2sm/index.m3u8"
+      "http://186.33.57.100:8000/play/a2sm/index.m3u8",
+      "http://static-190-181-61-93.acelerate.net:8000/play/a2sm/index.m3u8"
     ]
   },
   {
@@ -66,8 +68,8 @@
     "tvgId": "RedUno.bo@SantaCruz",
     "origin": "local",
     "altUrls": [
-      "http://190.181.61.93:8000/play/a002/index.m3u8",
-      "http://190.181.61.93:8000/play/a003/index.m3u8",
+      "http://static-190-181-61-93.acelerate.net:8000/play/a002/index.m3u8",
+      "http://static-190-181-61-93.acelerate.net:8000/play/a003/index.m3u8",
       "http://186.33.57.100:8000/play/a2h3/index.m3u8"
     ]
   },
@@ -83,13 +85,13 @@
     "tvgId": "CadenaA.bo@LaPaz",
     "origin": "local",
     "altUrls": [
-      "http://190.181.61.93:8000/play/a00k/index.m3u8"
+      "http://static-190-181-61-93.acelerate.net:8000/play/a00k/index.m3u8"
     ]
   },
   {
     "id": "abyayala-bo-sd",
     "name": "Abya Yala",
-    "url": "http://190.181.61.93:8000/play/a00m/index.m3u8",
+    "url": "http://static-190-181-61-93.acelerate.net:8000/play/a00m/index.m3u8",
     "logo": "https://abyayala.tv.bo/wp-content/uploads/2024/04/MOSCA-BLANCA-OK-308x189.png",
     "group": "general",
     "groupRaw": "General",
@@ -101,7 +103,7 @@
   {
     "id": "gigavision-bo-lapaz",
     "name": "Gigavisión",
-    "url": "http://190.181.61.93:8000/play/a00i/index.m3u8",
+    "url": "http://static-190-181-61-93.acelerate.net:8000/play/a00i/index.m3u8",
     "logo": "https://i.imgur.com/fE3BkcT.png",
     "group": "general",
     "groupRaw": "Undefined",
@@ -113,7 +115,7 @@
   {
     "id": "rtp-bo-sd",
     "name": "RTP",
-    "url": "http://190.181.61.93:8000/play/a00n/index.m3u8",
+    "url": "http://static-190-181-61-93.acelerate.net:8000/play/a00n/index.m3u8",
     "logo": "https://upload.wikimedia.org/wikipedia/commons/1/14/Rtpbolivia2021.png",
     "group": "general",
     "groupRaw": "General",
