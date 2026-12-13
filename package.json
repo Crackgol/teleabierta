@@ -1,0 +1,31 @@
+{
+  "name": "teleabierta",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TV abierta en vivo en tu celular o laptop: PWA + proxy HLS",
+  "license": "MIT",
+  "author": "Crackgol",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "node server/index.mjs",
+    "proxy": "node server/index.mjs --port 8787 --no-static",
+    "worker:build": "node scripts/build-worker.mjs",
+    "worker:deploy": "npm run worker:build && wrangler deploy",
+    "icons": "python3 scripts/make-icons.py"
+  },
+  "dependencies": {
+    "hls.js": "^1.7.5"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

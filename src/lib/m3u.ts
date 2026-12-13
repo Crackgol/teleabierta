@@ -1,0 +1,132 @@
+import type { Channel } from "../types";
+import { groupKey, shortHash, slug } from "./text";
+
+export interface M3UEntry {
+  attrs: Record<string, string>;
+  name: string;
+  url: string;
+  group?: string;
+}
+
+const ATTR_RE = /([a-zA-Z0-9_-]+)\s*=\s*"([^"]*)"/g;
+const QUALITY_RE = /(?:^|[\s(])(\d{3,4})p(?=[\s)]|$)/i;
+
+/** Separa los atributos del título en una línea #EXTINF, respetando comas dentro de comillas. */
+function splitExtinf(body: string): { meta: string; title: string } {
+  let quoted = false;
+  for (let i = 0; i < body.length; i += 1) {
+    const char = body[i];
+    if (char === '"') quoted = !quoted;
+    else if (char === "," && !quoted) {
+      return { meta: body.slice(0, i), title: body.slice(i + 1) };
+    }
+  }
+  return { meta: body, title: "" };
+}
+
+/**
+ * Parser de listas M3U/M3U8 tolerante: acepta CRLF, BOM, #EXTGRP y
+ * atributos con comas dentro de comillas.
+ */
+export function parseM3U(input: string): M3UEntry[] {
+  const lines = input.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const entries: M3UEntry[] = [];
+  let pending: M3UEntry | null = null;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    if (line.startsWith("#EXTINF")) {
+      const body = line.slice(line.indexOf(":") + 1);
+      const { meta, title } = splitExtinf(body);
+      const attrs: Record<string, string> = {};
+      for (const match of meta.matchAll(ATTR_RE)) {
+        attrs[match[1].toLowerCase()] = match[2];
+      }
+      pending = {
+        attrs,
+        name: title.trim() || attrs["tvg-name"] || "",
+        url: "",
+        group: attrs["group-title"],
+      };
+      continue;
+    }
+
+    if (line.startsWith("#EXTGRP:")) {
+      if (pending && !pending.group) pending.group = line.slice(8).trim();
+      continue;
+    }
+
+    if (line.startsWith("#")) continue;
+
+    if (pending) {
+      pending.url = line;
+      entries.push(pending);
+      pending = null;
+    }
+  }
+
+  return entries;
+}
+
+/** Quita la resolución y etiquetas tipo «[Not 24/7]» del nombre visible. */
+export function cleanName(name: string): string {
+  return name
+    .replace(/\s*\(\s*\d{3,4}p\s*\)/gi, "")
+    .replace(/\s*\[\s*(?:not\s*24\/7|geo[^\]]*|offline|dead)[^\]]*\]/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function qualityOf(name: string): string | undefined {
+  const match = QUALITY_RE.exec(name);
+  if (!match) return undefined;
+  return `${match[1]}p`;
+}
+
+function buildId(entry: M3UEntry, country: string): string {
+  const tvgId = entry.attrs["tvg-id"];
+  if (tvgId) return slug(tvgId);
+  return `${country}-${slug(entry.name)}-${shortHash(entry.url)}`;
+}
+
+/**
+ * Convierte entradas de un playlist de país en canales listos para la UI.
+ * Descarta protocolos no reproducibles y duplicados.
+ */
+export function entriesToChannels(entries: M3UEntry[], country: string): Channel[] {
+  const byId = new Set<string>();
+  const byUrl = new Set<string>();
+  const channels: Channel[] = [];
+
+  for (const entry of entries) {
+    const url = entry.url.trim();
+    if (!/^https?:\/\//i.test(url)) continue;
+
+    const name = cleanName(entry.name);
+    if (!name) continue;
+
+    const id = buildId(entry, country);
+    if (byId.has(id) || byUrl.has(url)) continue;
+
+    byId.add(id);
+    byUrl.add(url);
+
+    const logo = entry.attrs["tvg-logo"];
+    channels.push({
+      id,
+      name,
+      url,
+      logo: logo && /^https?:\/\//i.test(logo) ? logo : undefined,
+      group: groupKey(entry.group),
+      groupRaw: entry.group,
+      country,
+      quality: qualityOf(entry.name),
+      tvgId: entry.attrs["tvg-id"],
+      origin: "iptv-org",
+    });
+  }
+
+  return channels;
+}

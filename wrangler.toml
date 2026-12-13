@@ -1,0 +1,8 @@
+name = "teleabierta-proxy"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Variables opcionales:
+# [vars]
+# ALLOWED_HOSTS = "iptv-org.github.io,emisora.bo"
