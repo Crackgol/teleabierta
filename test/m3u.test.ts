@@ -74,4 +74,29 @@ describe("entriesToChannels", () => {
     expect(channels).toHaveLength(1);
     expect(channels[0].name).toBe("Uno");
   });
+
+  it("descarta canales de pago y contenido adulto", () => {
+    const text = [
+      "#EXTM3U",
+      '#EXTINF:-1 tvg-id="Ae.bo@SD",A&E',
+      "https://example.com/ae.m3u8",
+      '#EXTINF:-1 tvg-id="Discovery.bo@SD",Discovery Kids',
+      "https://example.com/discovery.m3u8",
+      '#EXTINF:-1 tvg-id="Espn.bo@SD",ESPN 2',
+      "https://example.com/espn.m3u8",
+      '#EXTINF:-1 tvg-id="Playboy.bo@SD",Playboy TV',
+      "https://example.com/playboy.m3u8",
+      '#EXTINF:-1 tvg-id="Adulto.bo@SD" group-title="XXX",Canal adulto',
+      "https://example.com/adulto.m3u8",
+      '#EXTINF:-1 tvg-id="BoliviaTV.bo@SD",Bolivia TV',
+      "https://example.com/bolivia.m3u8",
+      '#EXTINF:-1 tvg-id="Telefe.ar@SD",Telefe',
+      "https://example.com/telefe.m3u8",
+      '#EXTINF:-1 tvg-id="Telemundo.us@SD",Telemundo',
+      "https://example.com/telemundo.m3u8",
+    ].join("\n");
+
+    const names = entriesToChannels(parseM3U(text), "bo").map((c) => c.name);
+    expect(names).toEqual(["Bolivia TV", "Telefe", "Telemundo"]);
+  });
 });

@@ -1,5 +1,5 @@
 import type { Channel } from "../types";
-import { groupKey, shortHash, slug } from "./text";
+import { groupKey, normalize, shortHash, slug } from "./text";
 
 export interface M3UEntry {
   attrs: Record<string, string>;
@@ -92,6 +92,94 @@ function buildId(entry: M3UEntry, country: string): string {
 }
 
 /**
+ * El proyecto difunde señal abierta: descartamos marcas de TV de pago que
+ * aparecen mezcladas en las listas públicas y cualquier contenido adulto.
+ */
+const PAY_TV_RE = new RegExp(
+  `(?:^|[\\s\\-_.,:/|(])(?:${[
+    "a&e",
+    "axn",
+    "amc",
+    "adult swim",
+    "animal planet",
+    "bein sports?",
+    "canal\\s*\\+",
+    "cartoon network",
+    "cinemax",
+    "cinecanal",
+    "comedy central",
+    "dazn",
+    "dhe",
+    "discovery(\\s+(kids|home(\\s*&\\s*health)?|theater|world|turbo|science))?",
+    "disney(\\s+(junior|xd|channel))?",
+    "direc?tv sports",
+    "dsports",
+    "el gourmet",
+    "espn\\d*",
+    "europa europa",
+    "film\\s*&\\s*arts",
+    "food network",
+    "fox(\\s+(sports|life|premium|deportes))?",
+    "fxm?",
+    "glitz",
+    "golden(\\s+edge)?",
+    "hbo(\\s+(max|2|plus|family|signature))?",
+    "hgtv",
+    "history(\\s+(2|channel))?",
+    "hola tv",
+    "investigation discovery",
+    "lifetime",
+    "mas chic",
+    "movistar(\\s+(laliga|deportes|plus|golf|cine|series))?",
+    "mtv(\\s+live)?",
+    "nat geo(\\s+wild)?",
+    "national geographic",
+    "nick(elodeon)?",
+    "paramount(\\s+network)?",
+    "pasiones",
+    "showtime",
+    "sony(\\s+channel)?",
+    "space",
+    "star channel",
+    "star life",
+    "star series",
+    "starz",
+    "studio universal",
+    "syfy",
+    "tbs",
+    "tcm",
+    "telefe internacional",
+    "telemundo internacional",
+    "tlc",
+    "tl novelas",
+    "tnt(\\s+(series|novelas|sports))?",
+    "trutv",
+    "tyc sports",
+    "universal(\\s+(channel|cinema|premiere))?",
+    "usa network",
+    "vh1",
+    "warner(\\s+(channel|tv))?",
+  ].join("|")})(?=$|[\\s\\-_.,:/|)])`,
+  "i",
+);
+
+const ADULT_RE = /\b(?:xxx|adult(?:os?|o)?|porn\w*|er[oó]tic[oa]s?|playboy|brazzers|hustler|penthouse)\b/i;
+
+export function isPayTv(name: string): boolean {
+  const value = normalize(name);
+  if (!value) return false;
+  if (ADULT_RE.test(value)) return true;
+  if (/(^|\s)e!(\s|$)/.test(value)) return true;
+  return PAY_TV_RE.test(value);
+}
+
+function isAdultGroup(raw?: string): boolean {
+  const key = groupKey(raw);
+  return key === "xxx" || key === "adult" || key === "adultos" || key === "erotico";
+}
+
+
+/**
  * Convierte entradas de un playlist de país en canales listos para la UI.
  * Descarta protocolos no reproducibles y duplicados.
  */
@@ -106,6 +194,7 @@ export function entriesToChannels(entries: M3UEntry[], country: string): Channel
 
     const name = cleanName(entry.name);
     if (!name) continue;
+    if (isPayTv(name) || isAdultGroup(entry.group)) continue;
 
     const id = buildId(entry, country);
     if (byId.has(id) || byUrl.has(url)) continue;

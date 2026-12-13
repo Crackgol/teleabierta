@@ -1,6 +1,6 @@
 import type { Channel } from "../types";
 import { COUNTRIES } from "./countries";
-import { entriesToChannels, parseM3U } from "./m3u";
+import { entriesToChannels, isPayTv, parseM3U } from "./m3u";
 
 const IPTV_BASE = "https://iptv-org.github.io/iptv/countries";
 const CACHE_NAME = "teleabierta-playlists-v1";
@@ -104,7 +104,7 @@ export async function getFallbackChannels(): Promise<Channel[]> {
     if (!response.ok) return [];
     const data: unknown = await response.json();
     if (!Array.isArray(data)) return [];
-    return data.filter(isChannel);
+    return data.filter(isChannel).filter((channel) => !isPayTv(channel.name));
   } catch {
     return [];
   }

@@ -17,7 +17,7 @@
 
 ---
 
-TeleAbierta es una aplicación web instalable que reproduce **canales de televisión de señal abierta** de Bolivia y Latinoamérica (más España y Brasil) directamente en el navegador. No hay servidores de video propios: la app indexa listas públicas de [iptv-org](https://github.com/iptv-org/iptv) y reproduce los enlaces HLS con [hls.js](https://github.com/video-dev/hls.js).
+TeleAbierta es una aplicación web instalable que reproduce **canales de televisión de señal abierta** de Bolivia y Latinoamérica (más España y Brasil) directamente en el navegador. No hay servidores de video propios: la app indexa listas públicas de [iptv-org](https://github.com/iptv-org/iptv) y reproduce los enlaces HLS con [hls.js](https://github.com/video-dev/hls.js). Las señales de TV de pago y los contenidos para adultos que a veces se cuelan en esas listas se descartan automáticamente.
 
 ## Características
 

@@ -108,18 +108,6 @@
     "origin": "local"
   },
   {
-    "id": "telefeinternacional-ar-sd",
-    "name": "Telefe Internacional",
-    "url": "http://200.115.120.1:8000/play/ca016/index.m3u8",
-    "logo": "https://i.imgur.com/HNcCX3h.png",
-    "group": "general",
-    "groupRaw": "Undefined",
-    "country": "ar",
-    "quality": "1080p",
-    "tvgId": "TelefeInternacional.ar@SD",
-    "origin": "local"
-  },
-  {
     "id": "canal26-ar-sd",
     "name": "Canal 26",
     "url": "https://stream-gtlc.telecentro.net.ar/hls/canal26hls/main.m3u8",
@@ -249,18 +237,6 @@
     "country": "mx",
     "quality": "720p",
     "tvgId": "Canal22Nacional.mx@SD",
-    "origin": "local"
-  },
-  {
-    "id": "mileniotelevision-mx-sd",
-    "name": "Milenio TV",
-    "url": "https://jmp2.uk/plu-652e922db4b047000825f975.m3u8",
-    "logo": "https://i.imgur.com/TG1T5Oh.png",
-    "group": "news",
-    "groupRaw": "News",
-    "country": "mx",
-    "quality": "720p",
-    "tvgId": "MilenioTelevision.mx@SD",
     "origin": "local"
   },
   {
@@ -405,18 +381,6 @@
     "country": "cl",
     "quality": "720p",
     "tvgId": "UCVTV.cl@SD",
-    "origin": "local"
-  },
-  {
-    "id": "13c-cl-sd",
-    "name": "13C",
-    "url": "https://origin.dpsgo.com/ssai/event/GI-9cp_bT8KcerLpZwkuhw/master.m3u8",
-    "logo": "https://i.imgur.com/Zfe2f5j.png",
-    "group": "culture",
-    "groupRaw": "Culture",
-    "country": "cl",
-    "quality": "1080p",
-    "tvgId": "13C.cl@SD",
     "origin": "local"
   },
   {
